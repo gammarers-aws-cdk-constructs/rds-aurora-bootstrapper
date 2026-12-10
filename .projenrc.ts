@@ -14,6 +14,7 @@ const project = new ProjenCdkConstructLibrary({
     '@aws-sdk/client-secrets-manager@^3.743.0',
     '@smithy/node-http-handler@^4.14.2',
     '@types/aws-lambda@^8.10.161',
+    'quiet-json-parser@^0.5.3',
   ],
   lambdaOptions: {
     runtime: LambdaRuntime.NODEJS_24_X,

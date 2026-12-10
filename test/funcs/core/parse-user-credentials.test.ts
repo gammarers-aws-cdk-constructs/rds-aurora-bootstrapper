@@ -12,6 +12,7 @@ describe('parseUserCredentials', () => {
   test.each([
     [undefined, 'Target user secret has no SecretString'],
     ['not-json', 'Target user secret must be a JSON object with username and password'],
+    ['null', 'Target user secret must be a JSON object with username and password'],
     ['{}', 'Target user secret must be a JSON object with username and password'],
     [JSON.stringify({ username: 1, password: 'secret' }), 'Target user secret username and password must be strings'],
   ])('rejects %j', (secretString, message) => {

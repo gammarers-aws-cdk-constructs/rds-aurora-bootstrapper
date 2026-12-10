@@ -454,6 +454,7 @@
             "jsii-rosetta",
             "jsii",
             "projen",
+            "quiet-json-parser",
             "ts-jest",
             "ts-node",
             "typescript",
