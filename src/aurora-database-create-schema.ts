@@ -32,7 +32,7 @@ const assertSafePostgresqlIdentifier = (name: string, label: string): void => {
   }
 
   throw new Error(
-    `${label} must match ${SAFE_POSTGRESQL_IDENTIFIER_PATTERN}: got ${JSON.stringify(name)}`,
+    `${label} must match ${SAFE_POSTGRESQL_IDENTIFIER_PATTERN}`,
   );
 };
 
