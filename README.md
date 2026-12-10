@@ -58,6 +58,7 @@ import { Vpc } from 'aws-cdk-lib/aws-ec2';
 import {
   AuroraPostgresEngineVersion,
   ClusterInstance,
+  Credentials,
   DatabaseCluster,
   DatabaseClusterEngine,
 } from 'aws-cdk-lib/aws-rds';
@@ -76,15 +77,22 @@ export class MyStack extends Stack {
     super(scope, id, props);
 
     const vpc = new Vpc(this, 'Vpc', { maxAzs: 2 });
+    const masterUserSecret = new Secret(this, 'MasterUserSecret', {
+      generateSecretString: {
+        secretStringTemplate: JSON.stringify({ username: 'postgres' }),
+        generateStringKey: 'password',
+        excludePunctuation: true,
+      },
+    });
     const cluster = new DatabaseCluster(this, 'Cluster', {
       engine: DatabaseClusterEngine.auroraPostgres({
         version: AuroraPostgresEngineVersion.VER_17_6,
       }),
+      credentials: Credentials.fromSecret(masterUserSecret),
       vpc,
       writer: ClusterInstance.provisioned('writer'),
       enableDataApi: true,
     });
-    const masterUserSecret = new Secret(this, 'MasterUserSecret');
     const migratorUserSecret = new Secret(this, 'MigratorUserSecret', {
       generateSecretString: {
         secretStringTemplate: JSON.stringify({ username: 'app_migrator' }),
@@ -156,6 +164,12 @@ Deploy checklist:
 1. Install this package and peers (`aws-cdk-lib`, `constructs`) in your CDK app.
 2. Enable the RDS Data API on the Aurora PostgreSQL cluster. Master, migrator, and application user secrets must contain `username` and `password`.
 3. From the CDK app: `npx cdk deploy MyStack`
+
+### Secrets and permissions
+
+Each credentials secret is a JSON object with string `username` and `password` fields. The sample creates the master, migrator, and application user secrets in the stack. All three are required.
+
+The constructs grant the shared function read access to those secrets (`secretsmanager:GetSecretValue` and `secretsmanager:DescribeSecret`) and these RDS Data API actions on the cluster: `rds-data:ExecuteStatement`, `rds-data:BeginTransaction`, `rds-data:CommitTransaction`, and `rds-data:RollbackTransaction`. You do not add those permissions yourself.
 
 Set `publicSchema` to `PublicSchema.KEEP` to leave the `public` schema in place.
 
