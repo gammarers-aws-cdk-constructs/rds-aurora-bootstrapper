@@ -1,5 +1,6 @@
+import { NodeHttpHandler } from '@smithy/node-http-handler';
 import { CdkCustomResourceEvent, Context } from 'aws-lambda';
-import { handler } from '../../src/funcs/bootstrap.lambda';
+import { handler, rdsDataClient, secretsClient } from '../../src/funcs/bootstrap.lambda';
 import { createMigrator } from '../../src/funcs/core/create-migrator';
 import { createOwner } from '../../src/funcs/core/create-owner';
 import { createSchema } from '../../src/funcs/core/create-schema';
@@ -50,14 +51,43 @@ const createEvent = (properties: Record<string, string>): CdkCustomResourceEvent
   },
 });
 
-const keepEvent = (requestType: 'Update' | 'Delete'): CdkCustomResourceEvent => ({
+const keepEventBase = {
   ...sharedEvent,
-  RequestType: requestType,
   PhysicalResourceId: 'existing-id',
   ResourceProperties: {
     ServiceToken: 'token',
   },
-});
+};
+
+const keepEvent = (requestType: 'Update' | 'Delete'): CdkCustomResourceEvent => (
+  requestType === 'Update'
+    ? {
+      ...keepEventBase,
+      RequestType: 'Update',
+      OldResourceProperties: { ServiceToken: 'token' },
+    }
+    : { ...keepEventBase, RequestType: 'Delete' }
+);
+
+const invoke = (event: CdkCustomResourceEvent) => handler(event, context, () => undefined);
+
+const httpTimeouts = async (client: {
+  config: { requestHandler: unknown };
+}): Promise<void> => {
+  const { requestHandler } = client.config;
+  const resolved = typeof requestHandler === 'function'
+    ? await (requestHandler as () => Promise<unknown>)()
+    : requestHandler;
+  expect(resolved).toBeInstanceOf(NodeHttpHandler);
+  // configProvider is private on NodeHttpHandler, so the timeout is read through unknown.
+  const provider = (resolved as unknown as {
+    configProvider: Promise<{ connectionTimeout?: number; requestTimeout?: number }>;
+  }).configProvider;
+  await expect(provider).resolves.toEqual(expect.objectContaining({
+    connectionTimeout: 5_000,
+    requestTimeout: 30_000,
+  }));
+};
 
 describe('bootstrap handler', () => {
   beforeEach(() => {
@@ -73,39 +103,46 @@ describe('bootstrap handler', () => {
     [BOOTSTRAP_OPERATION_CREATE_USER, createUser, 'user-id'],
     [BOOTSTRAP_OPERATION_CREATE_MIGRATOR, createMigrator, 'migrator-id'],
   ] as const)('runs %s', async (operation, operationFn, physicalResourceId) => {
-    await expect(handler(createEvent({
+    await expect(invoke(createEvent({
       [RESOURCE_PROPERTY_OPERATION]: operation,
       [RESOURCE_PROPERTY_MASTER_USER_SECRET_ARN]: 'arn:secret',
       [RESOURCE_PROPERTY_DATABASE_NAME]: 'appdb',
       [RESOURCE_PROPERTY_CLUSTER_ARN]: 'arn:cluster',
-    }), context)).resolves.toEqual({ PhysicalResourceId: physicalResourceId });
+    }))).resolves.toEqual({ PhysicalResourceId: physicalResourceId });
 
     expect(operationFn).toHaveBeenCalledTimes(1);
   });
 
   test('rejects an unknown operation', async () => {
-    await expect(handler(createEvent({
+    await expect(invoke(createEvent({
       [RESOURCE_PROPERTY_OPERATION]: 'OTHER',
       [RESOURCE_PROPERTY_MASTER_USER_SECRET_ARN]: 'arn:secret',
       [RESOURCE_PROPERTY_DATABASE_NAME]: 'appdb',
       [RESOURCE_PROPERTY_CLUSTER_ARN]: 'arn:cluster',
-    }), context)).rejects.toThrow(RdsAuroraBootstrapperValidateError);
+    }))).rejects.toThrow(RdsAuroraBootstrapperValidateError);
 
     expect(createOwner).not.toHaveBeenCalled();
   });
 
   test('rejects a request type outside Create, Update, and Delete', async () => {
-    // CloudFormation's event union has no other request type, so the test reaches the guard with a cast.
-    const event = {
+    const replaceEvent = {
       ...createEvent({}),
       RequestType: 'Replace',
-    } as CdkCustomResourceEvent;
+    };
+    // CdkCustomResourceEvent accepts only 'Create' | 'Update' | 'Delete'.
+    // 'Replace' is outside that type and is passed to lock the runtime rejection.
+    const event = replaceEvent as unknown as CdkCustomResourceEvent;
 
-    await expect(handler(event, context)).rejects.toThrow('unreachable');
+    await expect(invoke(event)).rejects.toThrow('unreachable');
+  });
+
+  test('sets HTTP timeouts on the AWS clients', async () => {
+    await httpTimeouts(rdsDataClient);
+    await httpTimeouts(secretsClient);
   });
 
   test.each(['Update', 'Delete'] as const)('keeps the physical resource id on %s', async (requestType) => {
-    await expect(handler(keepEvent(requestType), context)).resolves.toEqual({
+    await expect(invoke(keepEvent(requestType))).resolves.toEqual({
       PhysicalResourceId: 'existing-id',
     });
 

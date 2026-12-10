@@ -34,11 +34,11 @@ const httpRequestHandler = (): NodeHttpHandler => new NodeHttpHandler({
 });
 
 /** Reused Secrets Manager client for the Lambda execution environment. */
-const secretsClient = new SecretsManagerClient({
+export const secretsClient = new SecretsManagerClient({
   requestHandler: httpRequestHandler(),
 });
 /** Reused RDS Data API client for the Lambda execution environment. */
-const rdsDataClient = new RDSDataClient({
+export const rdsDataClient = new RDSDataClient({
   requestHandler: httpRequestHandler(),
 });
 

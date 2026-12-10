@@ -9,6 +9,7 @@ import {
 } from 'aws-cdk-lib/aws-rds';
 import { Secret } from 'aws-cdk-lib/aws-secretsmanager';
 import { AuroraDatabaseCreateUser } from '../src';
+import { expectBootstrapFunction } from './expect-bootstrap-function';
 
 describe('AuroraDatabaseCreateUser', () => {
   test('matches snapshot', () => {
@@ -36,6 +37,14 @@ describe('AuroraDatabaseCreateUser', () => {
     });
 
     const template = Template.fromStack(stack);
+    expectBootstrapFunction(template);
+    template.hasResourceProperties('AWS::CloudFormation::CustomResource', {
+      ServiceTimeout: '60',
+      Operation: 'CREATE_USER',
+      OwnerUsername: 'app_owner',
+      DatabaseName: 'appdb',
+      SchemaName: 'app_schema',
+    });
     expect(template.toJSON()).toMatchSnapshot();
   });
 
