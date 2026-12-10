@@ -97,7 +97,7 @@ describe('login role operations', () => {
     ]);
   });
 
-  test('grants the migrator the owner role and sets search_path', async () => {
+  test('grants the migrator the owner role and sets the session role and search_path', async () => {
     const { rdsDataClient, secretsClient, sql } = createClients();
 
     await createMigrator({
@@ -113,6 +113,7 @@ describe('login role operations', () => {
       'CREATE ROLE "app_login" LOGIN PASSWORD \'secret\'',
       'GRANT CONNECT ON DATABASE "appdb" TO "app_login"',
       'GRANT "app_owner" TO "app_login"',
+      'ALTER ROLE "app_login" IN DATABASE "appdb" SET role = \'app_owner\'',
       'ALTER ROLE "app_login" IN DATABASE "appdb" SET search_path = "app_schema"',
       undefined,
     ]);

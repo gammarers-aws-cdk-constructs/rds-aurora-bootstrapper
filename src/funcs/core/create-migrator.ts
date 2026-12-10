@@ -16,10 +16,11 @@ import {
 } from '../../settings/consts';
 
 /**
- * Creates a `LOGIN` migrator user that can assume the owner role.
+ * Creates a `LOGIN` migrator user that signs in as the owner role.
  *
- * Skips creation and grants when the role already exists. The transaction is
- * committed either way.
+ * The session role is the owner, so objects created by the migrator belong to
+ * the owner and receive that role's default privileges. Skips creation and
+ * grants when the role already exists. The transaction is committed either way.
  *
  * @param properties - CloudFormation resource properties.
  * @param rdsDataClient - RDS Data API client.
@@ -41,6 +42,8 @@ export const createMigrator = async (
   const migratorUserSecretArn = readStringProperty(properties, RESOURCE_PROPERTY_MIGRATOR_USER_SECRET_ARN);
   // MasterUsername arrives from a deploy-time dynamic reference, so it is checked even though this SQL does not embed it.
   assertSafePostgresqlIdentifier(masterUsername, 'MasterUsername');
+  // OwnerUsername is embedded as a string literal for the session role setting.
+  assertSafePostgresqlIdentifier(ownerUsername, 'OwnerUsername');
 
   const { username, quotedUsername, escapedPassword } = await loadLoginCredentials(
     secretsClient,
@@ -76,6 +79,14 @@ export const createMigrator = async (
       ...target,
       transactionId,
       sql: `GRANT ${quotedOwnerUsername} TO ${quotedUsername}`,
+    }));
+
+    // Login sets the session role to the owner, so new objects are owned by that role.
+    // Default privileges apply to the owner, not to members who only inherit its privileges.
+    await rdsDataClient.send(new ExecuteStatementCommand({
+      ...target,
+      transactionId,
+      sql: `ALTER ROLE ${quotedUsername} IN DATABASE ${quotedDatabaseName} SET role = '${ownerUsername}'`,
     }));
 
     await rdsDataClient.send(new ExecuteStatementCommand({

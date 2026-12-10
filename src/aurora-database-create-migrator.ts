@@ -55,7 +55,7 @@ export interface AuroraDatabaseCreateMigratorProps {
   /** Name of the PostgreSQL database targeted by the custom resource. */
   readonly dbName: string;
   /**
-   * Username of the existing owner role granted to the migrator.
+   * Username of the existing owner role granted to the migrator and used as its session role.
    * Must match {@link SAFE_POSTGRESQL_IDENTIFIER_PATTERN}.
    */
   readonly ownerUsername: string;
@@ -73,9 +73,11 @@ export interface AuroraDatabaseCreateMigratorProps {
  * On Create, the handler creates a `LOGIN` role from
  * {@link AuroraDatabaseCreateMigratorProps.migratorUserCredentials} when the
  * role is missing, grants `CONNECT` on the database, grants membership in
- * {@link AuroraDatabaseCreateMigratorProps.ownerUsername}, and sets
- * `search_path` to {@link AuroraDatabaseCreateMigratorProps.schemaName}. Role
- * creation is idempotent when the username already exists.
+ * {@link AuroraDatabaseCreateMigratorProps.ownerUsername}, sets the session
+ * role to that owner, and sets `search_path` to
+ * {@link AuroraDatabaseCreateMigratorProps.schemaName}. Objects the migrator
+ * creates are owned by the owner role, so owner default privileges apply.
+ * Role creation is idempotent when the username already exists.
  *
  * The master username is derived from the `username` field of
  * {@link AuroraDatabaseCreateMigratorProps.dbMasterUserCredentials} through a
