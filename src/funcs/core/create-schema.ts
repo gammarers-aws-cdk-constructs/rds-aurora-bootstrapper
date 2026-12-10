@@ -34,7 +34,7 @@ export const createSchema = async (
 
   if (publicSchema !== PUBLIC_SCHEMA_KEEP && publicSchema !== PUBLIC_SCHEMA_DROP) {
     throw new RdsAuroraBootstrapperValidateError(
-      `${RESOURCE_PROPERTY_PUBLIC_SCHEMA} must be ${PUBLIC_SCHEMA_KEEP} or ${PUBLIC_SCHEMA_DROP}`,
+      `${RESOURCE_PROPERTY_PUBLIC_SCHEMA} is ${JSON.stringify(publicSchema)}, expected ${PUBLIC_SCHEMA_KEEP} or ${PUBLIC_SCHEMA_DROP}`,
     );
   }
 

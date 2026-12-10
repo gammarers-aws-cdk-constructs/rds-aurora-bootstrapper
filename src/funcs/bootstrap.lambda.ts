@@ -78,7 +78,7 @@ export const handler: CdkCustomResourceHandler = async (
   }
 
   throw new RdsAuroraBootstrapperValidateError(
-    `${RESOURCE_PROPERTY_OPERATION} must be ${BOOTSTRAP_OPERATION_CREATE_OWNER}, `
+    `${RESOURCE_PROPERTY_OPERATION} is ${JSON.stringify(operation)}, expected ${BOOTSTRAP_OPERATION_CREATE_OWNER}, `
     + `${BOOTSTRAP_OPERATION_CREATE_SCHEMA}, ${BOOTSTRAP_OPERATION_CREATE_USER}, `
     + `or ${BOOTSTRAP_OPERATION_CREATE_MIGRATOR}`,
   );
