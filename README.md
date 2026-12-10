@@ -13,7 +13,7 @@ AWS CDK constructs for bootstrapping Aurora PostgreSQL databases via the RDS Dat
 
 - **`AuroraDatabaseCreateOwner`** — creates a `NOLOGIN NOINHERIT` owner role and grants it to the master user
 - **`AuroraDatabaseCreateSchema`** — creates a schema, assigns ownership to an existing owner role, and drops the `public` schema with `CASCADE` when `PublicSchema.DROP` is set
-- **`AuroraDatabaseCreateUser`** — creates a `LOGIN` application user from a Secrets Manager credential secret, grants `CONNECT` / schema `USAGE` / table DML, and sets default privileges for the owner role
+- **`AuroraDatabaseCreateUser`** — creates a `LOGIN` application user from a Secrets Manager credential secret, grants `CONNECT` / schema `USAGE` / table DML / sequence `USAGE` and `SELECT`, and sets default privileges for the owner role
 - **`AuroraDatabaseCreateMigrator`** — creates a `LOGIN` migrator user from a Secrets Manager credential secret, grants `CONNECT`, grants membership in the owner role, sets the session role to that owner, and sets `search_path` to the target schema
 - Idempotent owner, user, and migrator role creation — skips creation when the role already exists
 - Updating or deleting a construct leaves the role and schema in place
@@ -24,7 +24,7 @@ AWS CDK constructs for bootstrapping Aurora PostgreSQL databases via the RDS Dat
 
 Add the constructs to a stack in order: owner role, schema, migrator user, then application user. On deploy, the constructs share one Lambda function that calls the Aurora RDS Data API with the master credentials.
 
-The owner construct creates a `NOLOGIN NOINHERIT` role and grants it to the master user. The schema construct creates the schema, assigns that owner, and either leaves or drops the `public` schema. The migrator construct creates a `LOGIN` role that belongs to the owner, signs in as that owner, and uses the schema as `search_path`. The application user construct creates a `LOGIN` role with connect, schema usage, and table DML privileges. When a role already exists, creation is skipped. Updating or deleting the custom resource does not drop the role or schema.
+The owner construct creates a `NOLOGIN NOINHERIT` role and grants it to the master user. The schema construct creates the schema, assigns that owner, and either leaves or drops the `public` schema. The migrator construct creates a `LOGIN` role that belongs to the owner, signs in as that owner, and uses the schema as `search_path`. The application user construct creates a `LOGIN` role with connect, schema usage, table DML, and sequence `USAGE` and `SELECT` privileges. When a role already exists, creation is skipped. Updating or deleting the custom resource does not drop the role or schema.
 
 ## Installation
 

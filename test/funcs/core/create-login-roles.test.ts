@@ -40,7 +40,7 @@ const createClients = () => {
 };
 
 describe('login role operations', () => {
-  test('grants application user DML and default privileges', async () => {
+  test('grants application user DML, sequence usage, and default privileges', async () => {
     const { rdsDataClient, secretsClient, sql } = createClients();
 
     await createUser({
@@ -57,8 +57,11 @@ describe('login role operations', () => {
       'GRANT CONNECT ON DATABASE "appdb" TO "app_login"',
       'GRANT USAGE ON SCHEMA "app_schema" TO "app_login"',
       'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA "app_schema" TO "app_login"',
+      'GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA "app_schema" TO "app_login"',
       'ALTER DEFAULT PRIVILEGES FOR ROLE "app_owner" IN SCHEMA "app_schema" '
         + 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO "app_login"',
+      'ALTER DEFAULT PRIVILEGES FOR ROLE "app_owner" IN SCHEMA "app_schema" '
+        + 'GRANT USAGE, SELECT ON SEQUENCES TO "app_login"',
       undefined,
     ]);
   });

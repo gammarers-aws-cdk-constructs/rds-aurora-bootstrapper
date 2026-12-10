@@ -16,10 +16,12 @@ import {
 } from '../../settings/consts';
 
 /**
- * Creates a `LOGIN` application user and grants DML on the target schema.
+ * Creates a `LOGIN` application user and grants DML and sequence usage on the target schema.
  *
- * Skips creation and grants when the role already exists. The transaction is
- * committed either way.
+ * Grants include table DML and `USAGE`/`SELECT` on sequences, including default
+ * privileges for objects the owner role creates later. `serial` and `bigserial`
+ * columns call `nextval`, which requires sequence `USAGE`. Skips creation and
+ * grants when the role already exists. The transaction is committed either way.
  *
  * @param properties - CloudFormation resource properties.
  * @param rdsDataClient - RDS Data API client.
@@ -71,7 +73,7 @@ export const createUser = async (
       sql: `GRANT CONNECT ON DATABASE ${quotedDatabaseName} TO ${quotedUsername}`,
     }));
 
-    // Existing objects in the schema are granted now. Default privileges cover tables created later.
+    // Existing objects in the schema are granted now. Default privileges cover tables and sequences created later.
     await rdsDataClient.send(new ExecuteStatementCommand({
       ...target,
       transactionId,
@@ -84,12 +86,27 @@ export const createUser = async (
       sql: `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA ${quotedSchemaName} TO ${quotedUsername}`,
     }));
 
+    // serial and bigserial columns call nextval, which needs USAGE on the sequence.
+    await rdsDataClient.send(new ExecuteStatementCommand({
+      ...target,
+      transactionId,
+      sql: `GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ${quotedSchemaName} TO ${quotedUsername}`,
+    }));
+
     // Future tables created by the owner role inherit the same DML grants.
     await rdsDataClient.send(new ExecuteStatementCommand({
       ...target,
       transactionId,
       sql: `ALTER DEFAULT PRIVILEGES FOR ROLE ${quotedOwnerUsername} IN SCHEMA ${quotedSchemaName} `
         + `GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ${quotedUsername}`,
+    }));
+
+    // Future sequences created by the owner role inherit the same privileges.
+    await rdsDataClient.send(new ExecuteStatementCommand({
+      ...target,
+      transactionId,
+      sql: `ALTER DEFAULT PRIVILEGES FOR ROLE ${quotedOwnerUsername} IN SCHEMA ${quotedSchemaName} `
+        + `GRANT USAGE, SELECT ON SEQUENCES TO ${quotedUsername}`,
     }));
   });
 

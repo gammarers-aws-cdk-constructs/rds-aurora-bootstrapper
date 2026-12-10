@@ -73,7 +73,8 @@ export interface AuroraDatabaseCreateUserProps {
  * On Create, the handler creates a `LOGIN` role from
  * {@link AuroraDatabaseCreateUserProps.targetUserCredentials} when the role is
  * missing, grants `CONNECT` on the database, `USAGE` on the schema, DML on
- * existing tables, and default privileges for future tables owned by
+ * existing tables, `USAGE` and `SELECT` on existing sequences, and default
+ * privileges for future tables and sequences owned by
  * {@link AuroraDatabaseCreateUserProps.ownerUsername}. Role creation is
  * idempotent when the username already exists.
  *
