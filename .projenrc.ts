@@ -9,7 +9,7 @@ const project = new ProjenCdkConstructLibrary({
   name: 'rds-aurora-bootstrapper',
   repositoryUrl: 'https://github.com/gammarers-aws-cdk-constructs/rds-aurora-bootstrapper.git',
   devDeps: [
-    '@gammarers/projen-projects@^0.8.0',
+    '@gammarers/projen-projects@^0.9.0',
     '@aws-sdk/client-rds-data@^3.743.0',
     '@aws-sdk/client-secrets-manager@^3.743.0',
     '@smithy/node-http-handler@^4.14.2',

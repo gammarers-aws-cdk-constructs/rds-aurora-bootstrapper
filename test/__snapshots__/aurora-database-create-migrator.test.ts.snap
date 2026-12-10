@@ -219,7 +219,7 @@ exports[`AuroraDatabaseCreateMigrator matches snapshot 1`] = `
           "S3Bucket": {
             "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
           },
-          "S3Key": "bdc104ed9cab1b5b6421713c8155f0b753380595356f710400609664d3635eca.zip",
+          "S3Key": "<ASSET_HASH>.zip",
         },
         "Description": "AWS CDK resource provider framework - onEvent (TestStack/CreateMigrator/CreateMigratorProvider)",
         "Environment": {
@@ -360,7 +360,7 @@ exports[`AuroraDatabaseCreateMigrator matches snapshot 1`] = `
           "S3Bucket": {
             "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
           },
-          "S3Key": "e3ac50b1ca04a120b9dea69e3bc7376324fa2551e63d1b5ba8cf4ecf16b97fbd.zip",
+          "S3Key": "<ASSET_HASH>.zip",
         },
         "Description": "src/funcs/bootstrap.lambda.ts",
         "Environment": {
