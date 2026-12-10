@@ -434,6 +434,7 @@
             "@aws-sdk/client-rds-data",
             "@aws-sdk/client-secrets-manager",
             "@gammarers/projen-projects",
+            "@smithy/node-http-handler",
             "@stylistic/eslint-plugin",
             "@types/aws-lambda",
             "@types/jest",

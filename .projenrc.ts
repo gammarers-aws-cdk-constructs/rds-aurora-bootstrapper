@@ -12,6 +12,7 @@ const project = new ProjenCdkConstructLibrary({
     '@gammarers/projen-projects@^0.8.0',
     '@aws-sdk/client-rds-data@^3.743.0',
     '@aws-sdk/client-secrets-manager@^3.743.0',
+    '@smithy/node-http-handler@^4.14.2',
     '@types/aws-lambda@^8.10.161',
   ],
   lambdaOptions: {

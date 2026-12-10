@@ -348,7 +348,7 @@ exports[`AuroraDatabaseCreateOwner matches snapshot 1`] = `
           "S3Bucket": {
             "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
           },
-          "S3Key": "8df0de9acc0e8573cba17976b9929e29a0a96801cb9b10245b6d30b11138b0ca.zip",
+          "S3Key": "a06f0fd3dbc1fda2aa273e1a845ae2e0c9b23c00f6df38200bfab6807405d912.zip",
         },
         "Description": "src/funcs/bootstrap.lambda.ts",
         "Environment": {
