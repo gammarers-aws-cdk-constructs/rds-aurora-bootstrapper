@@ -1,6 +1,7 @@
 import { RDSDataClient } from '@aws-sdk/client-rds-data';
 import { SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
-import {
+import { NodeHttpHandler } from '@smithy/node-http-handler';
+import type {
   CdkCustomResourceEvent,
   CdkCustomResourceHandler,
   CdkCustomResourceResponse,
@@ -21,10 +22,25 @@ import {
   RESOURCE_PROPERTY_OPERATION,
 } from '../settings/consts';
 
+/** Milliseconds allowed to open an HTTP connection. */
+const HTTP_CONNECTION_TIMEOUT_MS = 5_000;
+/** Milliseconds allowed for one HTTP request, inside the one-minute function. */
+const HTTP_REQUEST_TIMEOUT_MS = 30_000;
+
+// A stalled attempt ends inside the function.
+const httpRequestHandler = (): NodeHttpHandler => new NodeHttpHandler({
+  connectionTimeout: HTTP_CONNECTION_TIMEOUT_MS,
+  requestTimeout: HTTP_REQUEST_TIMEOUT_MS,
+});
+
 /** Reused Secrets Manager client for the Lambda execution environment. */
-const secretsClient = new SecretsManagerClient({});
+export const secretsClient = new SecretsManagerClient({
+  requestHandler: httpRequestHandler(),
+});
 /** Reused RDS Data API client for the Lambda execution environment. */
-const rdsDataClient = new RDSDataClient({});
+export const rdsDataClient = new RDSDataClient({
+  requestHandler: httpRequestHandler(),
+});
 
 /**
  * Custom resource handler shared by the Aurora bootstrap constructs.
@@ -78,7 +94,7 @@ export const handler: CdkCustomResourceHandler = async (
   }
 
   throw new RdsAuroraBootstrapperValidateError(
-    `${RESOURCE_PROPERTY_OPERATION} must be ${BOOTSTRAP_OPERATION_CREATE_OWNER}, `
+    `${RESOURCE_PROPERTY_OPERATION} is ${JSON.stringify(operation)}, expected ${BOOTSTRAP_OPERATION_CREATE_OWNER}, `
     + `${BOOTSTRAP_OPERATION_CREATE_SCHEMA}, ${BOOTSTRAP_OPERATION_CREATE_USER}, `
     + `or ${BOOTSTRAP_OPERATION_CREATE_MIGRATOR}`,
   );

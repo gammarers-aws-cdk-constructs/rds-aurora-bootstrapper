@@ -1,8 +1,8 @@
 import { CustomResource, Duration } from 'aws-cdk-lib';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Architecture, LoggingFormat, SystemLogLevel, ApplicationLogLevel } from 'aws-cdk-lib/aws-lambda';
-import { DatabaseCluster } from 'aws-cdk-lib/aws-rds';
-import { Secret } from 'aws-cdk-lib/aws-secretsmanager';
+import type { DatabaseCluster } from 'aws-cdk-lib/aws-rds';
+import type { Secret } from 'aws-cdk-lib/aws-secretsmanager';
 import { Provider } from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 import { BootstrapFunction } from './funcs/bootstrap-function';
@@ -32,7 +32,7 @@ const assertSafePostgresqlIdentifier = (name: string, label: string): void => {
   }
 
   throw new Error(
-    `${label} must match ${SAFE_POSTGRESQL_IDENTIFIER_PATTERN}: got ${JSON.stringify(name)}`,
+    `${label} must match ${SAFE_POSTGRESQL_IDENTIFIER_PATTERN}`,
   );
 };
 
@@ -55,7 +55,7 @@ export interface AuroraDatabaseCreateMigratorProps {
   /** Name of the PostgreSQL database targeted by the custom resource. */
   readonly dbName: string;
   /**
-   * Username of the existing owner role granted to the migrator.
+   * Username of the existing owner role granted to the migrator and used as its session role.
    * Must match {@link SAFE_POSTGRESQL_IDENTIFIER_PATTERN}.
    */
   readonly ownerUsername: string;
@@ -73,9 +73,11 @@ export interface AuroraDatabaseCreateMigratorProps {
  * On Create, the handler creates a `LOGIN` role from
  * {@link AuroraDatabaseCreateMigratorProps.migratorUserCredentials} when the
  * role is missing, grants `CONNECT` on the database, grants membership in
- * {@link AuroraDatabaseCreateMigratorProps.ownerUsername}, and sets
- * `search_path` to {@link AuroraDatabaseCreateMigratorProps.schemaName}. Role
- * creation is idempotent when the username already exists.
+ * {@link AuroraDatabaseCreateMigratorProps.ownerUsername}, sets the session
+ * role to that owner, and sets `search_path` to
+ * {@link AuroraDatabaseCreateMigratorProps.schemaName}. Objects the migrator
+ * creates are owned by the owner role, so owner default privileges apply.
+ * Role creation is idempotent when the username already exists.
  *
  * The master username is derived from the `username` field of
  * {@link AuroraDatabaseCreateMigratorProps.dbMasterUserCredentials} through a
@@ -138,7 +140,8 @@ export class AuroraDatabaseCreateMigrator extends Construct {
 
     const createMigrator = new CustomResource(this, 'CreateMigratorCustomResource', {
       serviceToken: createMigratorProvider.serviceToken,
-      serviceTimeout: Duration.seconds(10),
+      // CloudFormation stops the operation at this limit. Keep it equal to the handler timeout.
+      serviceTimeout: Duration.minutes(1),
       properties: {
         [RESOURCE_PROPERTY_MASTER_USER_SECRET_ARN]: dbMasterUserCredentials.secretArn,
         [RESOURCE_PROPERTY_MASTER_USERNAME]: dbMasterUserCredentials.secretValueFromJson('username').unsafeUnwrap(),

@@ -1,4 +1,4 @@
-import { GetSecretValueCommand, SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
+import { GetSecretValueCommand, type SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
 import { assertSafePostgresqlIdentifier } from './assert-identifier';
 import { escapePostgresqlStringLiteral } from './escape-string-literal';
 import { parseUserCredentials } from './parse-user-credentials';

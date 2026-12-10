@@ -9,6 +9,7 @@ import {
 } from 'aws-cdk-lib/aws-rds';
 import { Secret } from 'aws-cdk-lib/aws-secretsmanager';
 import { AuroraDatabaseCreateSchema, PublicSchema } from '../src';
+import { expectBootstrapFunction } from './expect-bootstrap-function';
 import { PUBLIC_SCHEMA_DROP, PUBLIC_SCHEMA_KEEP } from '../src/settings/consts';
 
 describe('AuroraDatabaseCreateSchema', () => {
@@ -41,6 +42,15 @@ describe('AuroraDatabaseCreateSchema', () => {
     });
 
     const template = Template.fromStack(stack);
+    expectBootstrapFunction(template);
+    template.hasResourceProperties('AWS::CloudFormation::CustomResource', {
+      ServiceTimeout: '60',
+      Operation: 'CREATE_SCHEMA',
+      OwnerUsername: 'app_owner',
+      DatabaseName: 'appdb',
+      SchemaName: 'app_schema',
+      PublicSchema: 'DROP',
+    });
     expect(template.toJSON()).toMatchSnapshot();
   });
 

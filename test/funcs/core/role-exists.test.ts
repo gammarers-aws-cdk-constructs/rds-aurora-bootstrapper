@@ -1,5 +1,5 @@
 import { asRdsDataClient } from './sdk-client-double';
-import { RdsDataTarget } from '../../../src/funcs/core/read-rds-data-target';
+import type { RdsDataTarget } from '../../../src/funcs/core/read-rds-data-target';
 import { roleExists } from '../../../src/funcs/core/role-exists';
 
 const target: RdsDataTarget = {

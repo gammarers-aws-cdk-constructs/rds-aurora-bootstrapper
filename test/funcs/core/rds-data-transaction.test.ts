@@ -6,7 +6,7 @@ import {
 } from '@aws-sdk/client-rds-data';
 import { asRdsDataClient } from './sdk-client-double';
 import { runInTransaction } from '../../../src/funcs/core/rds-data-transaction';
-import { RdsDataTarget } from '../../../src/funcs/core/read-rds-data-target';
+import type { RdsDataTarget } from '../../../src/funcs/core/read-rds-data-target';
 
 const target: RdsDataTarget = {
   resourceArn: 'arn:aws:rds:us-east-1:123456789012:cluster:app',

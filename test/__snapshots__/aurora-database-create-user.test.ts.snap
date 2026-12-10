@@ -195,7 +195,7 @@ exports[`AuroraDatabaseCreateUser matches snapshot 1`] = `
         "Operation": "CREATE_USER",
         "OwnerUsername": "app_owner",
         "SchemaName": "app_schema",
-        "ServiceTimeout": "10",
+        "ServiceTimeout": "60",
         "ServiceToken": {
           "Fn::GetAtt": [
             "CreateUserCreateUserProviderframeworkonEvent3F1D4BF6",
@@ -219,7 +219,7 @@ exports[`AuroraDatabaseCreateUser matches snapshot 1`] = `
           "S3Bucket": {
             "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
           },
-          "S3Key": "bdc104ed9cab1b5b6421713c8155f0b753380595356f710400609664d3635eca.zip",
+          "S3Key": "<ASSET_HASH>.zip",
         },
         "Description": "AWS CDK resource provider framework - onEvent (TestStack/CreateUser/CreateUserProvider)",
         "Environment": {
@@ -352,7 +352,7 @@ exports[`AuroraDatabaseCreateUser matches snapshot 1`] = `
           "S3Bucket": {
             "Fn::Sub": "cdk-hnb659fds-assets-\${AWS::AccountId}-\${AWS::Region}",
           },
-          "S3Key": "2916fbf1605199e10349cadd1060bff0cfe903dc47be72a23a85f8dfd448a8a6.zip",
+          "S3Key": "<ASSET_HASH>.zip",
         },
         "Description": "src/funcs/bootstrap.lambda.ts",
         "Environment": {

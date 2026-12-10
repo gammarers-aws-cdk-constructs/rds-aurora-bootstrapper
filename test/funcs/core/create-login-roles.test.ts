@@ -1,7 +1,7 @@
 import { asRdsDataClient, asSecretsManagerClient } from './sdk-client-double';
 import { createMigrator } from '../../../src/funcs/core/create-migrator';
 import { createUser } from '../../../src/funcs/core/create-user';
-import { RdsDataTarget } from '../../../src/funcs/core/read-rds-data-target';
+import type { RdsDataTarget } from '../../../src/funcs/core/read-rds-data-target';
 import {
   RESOURCE_PROPERTY_MASTER_USERNAME,
   RESOURCE_PROPERTY_MIGRATOR_USER_SECRET_ARN,
@@ -40,7 +40,7 @@ const createClients = () => {
 };
 
 describe('login role operations', () => {
-  test('grants application user DML and default privileges', async () => {
+  test('grants application user DML, sequence usage, and default privileges', async () => {
     const { rdsDataClient, secretsClient, sql } = createClients();
 
     await createUser({
@@ -57,8 +57,11 @@ describe('login role operations', () => {
       'GRANT CONNECT ON DATABASE "appdb" TO "app_login"',
       'GRANT USAGE ON SCHEMA "app_schema" TO "app_login"',
       'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA "app_schema" TO "app_login"',
+      'GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA "app_schema" TO "app_login"',
       'ALTER DEFAULT PRIVILEGES FOR ROLE "app_owner" IN SCHEMA "app_schema" '
         + 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO "app_login"',
+      'ALTER DEFAULT PRIVILEGES FOR ROLE "app_owner" IN SCHEMA "app_schema" '
+        + 'GRANT USAGE, SELECT ON SEQUENCES TO "app_login"',
       undefined,
     ]);
   });
@@ -97,7 +100,7 @@ describe('login role operations', () => {
     ]);
   });
 
-  test('grants the migrator the owner role and sets search_path', async () => {
+  test('grants the migrator the owner role and sets the session role and search_path', async () => {
     const { rdsDataClient, secretsClient, sql } = createClients();
 
     await createMigrator({
@@ -113,6 +116,7 @@ describe('login role operations', () => {
       'CREATE ROLE "app_login" LOGIN PASSWORD \'secret\'',
       'GRANT CONNECT ON DATABASE "appdb" TO "app_login"',
       'GRANT "app_owner" TO "app_login"',
+      'ALTER ROLE "app_login" IN DATABASE "appdb" SET role = \'app_owner\'',
       'ALTER ROLE "app_login" IN DATABASE "appdb" SET search_path = "app_schema"',
       undefined,
     ]);

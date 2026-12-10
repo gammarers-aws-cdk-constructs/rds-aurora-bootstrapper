@@ -13,8 +13,8 @@ AWS CDK constructs for bootstrapping Aurora PostgreSQL databases via the RDS Dat
 
 - **`AuroraDatabaseCreateOwner`** — creates a `NOLOGIN NOINHERIT` owner role and grants it to the master user
 - **`AuroraDatabaseCreateSchema`** — creates a schema, assigns ownership to an existing owner role, and drops the `public` schema with `CASCADE` when `PublicSchema.DROP` is set
-- **`AuroraDatabaseCreateUser`** — creates a `LOGIN` application user from a Secrets Manager credential secret, grants `CONNECT` / schema `USAGE` / table DML, and sets default privileges for the owner role
-- **`AuroraDatabaseCreateMigrator`** — creates a `LOGIN` migrator user from a Secrets Manager credential secret, grants `CONNECT`, grants membership in the owner role, and sets `search_path` to the target schema
+- **`AuroraDatabaseCreateUser`** — creates a `LOGIN` application user from a Secrets Manager credential secret, grants `CONNECT` / schema `USAGE` / table DML / sequence `USAGE` and `SELECT`, and sets default privileges for the owner role
+- **`AuroraDatabaseCreateMigrator`** — creates a `LOGIN` migrator user from a Secrets Manager credential secret, grants `CONNECT`, grants membership in the owner role, sets the session role to that owner, and sets `search_path` to the target schema
 - Idempotent owner, user, and migrator role creation — skips creation when the role already exists
 - Updating or deleting a construct leaves the role and schema in place
 - Validates PostgreSQL identifiers at synthesis time (`ownerUsername`, `schemaName`)
@@ -22,9 +22,9 @@ AWS CDK constructs for bootstrapping Aurora PostgreSQL databases via the RDS Dat
 
 ## How it works
 
-Add the constructs to a stack in order: owner role, schema, migrator user, then application user. On deploy, the constructs share one Lambda function that calls the Aurora RDS Data API with the master credentials.
+Add the constructs to a stack in order: owner role, schema, migrator user, then application user. On deploy, the constructs share one Lambda function that calls the Aurora RDS Data API with the master credentials. The shared Lambda timeout is 1 minute, and each custom resource stops at a ServiceTimeout of 60 seconds. Neither value is configurable via props today.
 
-The owner construct creates a `NOLOGIN NOINHERIT` role and grants it to the master user. The schema construct creates the schema, assigns that owner, and either leaves or drops the `public` schema. The migrator construct creates a `LOGIN` role that belongs to the owner and uses the schema as `search_path`. The application user construct creates a `LOGIN` role with connect, schema usage, and table DML privileges. When a role already exists, creation is skipped. Updating or deleting the custom resource does not drop the role or schema.
+The owner construct creates a `NOLOGIN NOINHERIT` role and grants it to the master user. The schema construct creates the schema, assigns that owner, and either leaves or drops the `public` schema. The migrator construct creates a `LOGIN` role that belongs to the owner, signs in as that owner, and uses the schema as `search_path`. The application user construct creates a `LOGIN` role with connect, schema usage, table DML, and sequence `USAGE` and `SELECT` privileges. When a role already exists, creation is skipped. Updating or deleting the custom resource does not drop the role or schema.
 
 ## Installation
 
@@ -48,14 +48,17 @@ pnpm add rds-aurora-bootstrapper
 
 ## Usage
 
-Provision resources in order: owner role → schema → migrator user → application user.
+### Minimal deployable app
+
+Paste this entry into a CDK app to deploy the four bootstrap constructs in order: owner role, schema, migrator user, then application user.
 
 ```typescript
-import { Stack } from 'aws-cdk-lib';
+import { App, Stack, type StackProps } from 'aws-cdk-lib';
 import { Vpc } from 'aws-cdk-lib/aws-ec2';
 import {
   AuroraPostgresEngineVersion,
   ClusterInstance,
+  Credentials,
   DatabaseCluster,
   DatabaseClusterEngine,
 } from 'aws-cdk-lib/aws-rds';
@@ -70,18 +73,26 @@ import {
 } from 'rds-aurora-bootstrapper';
 
 export class MyStack extends Stack {
-  constructor(scope: Construct, id: string) {
-    super(scope, id);
+  constructor(scope: Construct, id: string, props?: StackProps) {
+    super(scope, id, props);
 
     const vpc = new Vpc(this, 'Vpc', { maxAzs: 2 });
+    const masterUserSecret = new Secret(this, 'MasterUserSecret', {
+      generateSecretString: {
+        secretStringTemplate: JSON.stringify({ username: 'postgres' }),
+        generateStringKey: 'password',
+        excludePunctuation: true,
+      },
+    });
     const cluster = new DatabaseCluster(this, 'Cluster', {
       engine: DatabaseClusterEngine.auroraPostgres({
         version: AuroraPostgresEngineVersion.VER_17_6,
       }),
+      credentials: Credentials.fromSecret(masterUserSecret),
       vpc,
       writer: ClusterInstance.provisioned('writer'),
+      enableDataApi: true,
     });
-    const masterUserSecret = new Secret(this, 'MasterUserSecret');
     const migratorUserSecret = new Secret(this, 'MigratorUserSecret', {
       generateSecretString: {
         secretStringTemplate: JSON.stringify({ username: 'app_migrator' }),
@@ -135,7 +146,30 @@ export class MyStack extends Stack {
     createUser.node.addDependency(createSchema);
   }
 }
+
+const app = new App();
+
+new MyStack(app, 'MyStack', {
+  env: {
+    account: process.env.CDK_DEFAULT_ACCOUNT,
+    region: process.env.CDK_DEFAULT_REGION,
+  },
+});
+
+app.synth();
 ```
+
+Deploy checklist:
+
+1. Install this package and peers (`aws-cdk-lib`, `constructs`) in your CDK app.
+2. Enable the RDS Data API on the Aurora PostgreSQL cluster. Master, migrator, and application user secrets must contain `username` and `password`.
+3. From the CDK app: `npx cdk deploy MyStack`
+
+### Secrets and permissions
+
+Each credentials secret is a JSON object with string `username` and `password` fields. The sample creates the master, migrator, and application user secrets in the stack. All three are required.
+
+The constructs grant the shared function read access to those secrets (`secretsmanager:GetSecretValue` and `secretsmanager:DescribeSecret`) and these RDS Data API actions on the cluster: `rds-data:ExecuteStatement`, `rds-data:BeginTransaction`, `rds-data:CommitTransaction`, and `rds-data:RollbackTransaction`. You do not add those permissions yourself.
 
 Set `publicSchema` to `PublicSchema.KEEP` to leave the `public` schema in place.
 
@@ -169,7 +203,7 @@ Set `publicSchema` to `PublicSchema.KEEP` to leave the `public` schema in place.
 | `migratorUserCredentials` | `Secret` | Secrets Manager secret with the migrator user credentials (`username` and `password`). Used at runtime to create the `LOGIN` role. |
 | `dbCluster` | `DatabaseCluster` | Aurora database cluster where the migrator role is created. |
 | `dbName` | `string` | PostgreSQL database name targeted by the custom resource. |
-| `ownerUsername` | `string` | Username of the existing owner role granted to the migrator. Must match `^[a-zA-Z_][a-zA-Z0-9_-]*$`. |
+| `ownerUsername` | `string` | Username of the existing owner role granted to the migrator and used as its session role. Must match `^[a-zA-Z_][a-zA-Z0-9_-]*$`. |
 | `schemaName` | `string` | Name of the PostgreSQL schema used as the migrator's `search_path`. Must match `^[a-zA-Z_][a-zA-Z0-9_-]*$`. |
 
 ### `AuroraDatabaseCreateUserProps`

@@ -1,5 +1,5 @@
-import { RDSDataClient } from '@aws-sdk/client-rds-data';
-import { SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
+import type { RDSDataClient } from '@aws-sdk/client-rds-data';
+import type { SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
 
 interface SendOnlyClient {
   readonly send: unknown;

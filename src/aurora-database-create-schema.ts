@@ -1,8 +1,8 @@
 import { CustomResource, Duration } from 'aws-cdk-lib';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Architecture, LoggingFormat, SystemLogLevel, ApplicationLogLevel } from 'aws-cdk-lib/aws-lambda';
-import { DatabaseCluster } from 'aws-cdk-lib/aws-rds';
-import { Secret } from 'aws-cdk-lib/aws-secretsmanager';
+import type { DatabaseCluster } from 'aws-cdk-lib/aws-rds';
+import type { Secret } from 'aws-cdk-lib/aws-secretsmanager';
 import { Provider } from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 import { BootstrapFunction } from './funcs/bootstrap-function';
@@ -32,7 +32,7 @@ const assertSafePostgresqlIdentifier = (name: string, label: string): void => {
   }
 
   throw new Error(
-    `${label} must match ${SAFE_POSTGRESQL_IDENTIFIER_PATTERN}: got ${JSON.stringify(name)}`,
+    `${label} must match ${SAFE_POSTGRESQL_IDENTIFIER_PATTERN}`,
   );
 };
 
@@ -133,7 +133,8 @@ export class AuroraDatabaseCreateSchema extends Construct {
 
     const createSchema = new CustomResource(this, 'CreateSchemaCustomResource', {
       serviceToken: createSchemaProvider.serviceToken,
-      serviceTimeout: Duration.seconds(10),
+      // CloudFormation stops the operation at this limit. Keep it equal to the handler timeout.
+      serviceTimeout: Duration.minutes(1),
       properties: {
         [RESOURCE_PROPERTY_MASTER_USER_SECRET_ARN]: dbMasterUserCredentials.secretArn,
         [RESOURCE_PROPERTY_MASTER_USERNAME]: dbMasterUserCredentials.secretValueFromJson('username').unsafeUnwrap(),

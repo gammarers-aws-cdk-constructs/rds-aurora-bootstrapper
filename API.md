@@ -11,9 +11,11 @@ CDK construct that provisions a PostgreSQL migrator user on an Aurora cluster us
 On Create, the handler creates a `LOGIN` role from
 {@link AuroraDatabaseCreateMigratorProps.migratorUserCredentials} when the
 role is missing, grants `CONNECT` on the database, grants membership in
-{@link AuroraDatabaseCreateMigratorProps.ownerUsername}, and sets
-`search_path` to {@link AuroraDatabaseCreateMigratorProps.schemaName}. Role
-creation is idempotent when the username already exists.
+{@link AuroraDatabaseCreateMigratorProps.ownerUsername}, sets the session
+role to that owner, and sets `search_path` to
+{@link AuroraDatabaseCreateMigratorProps.schemaName}. Objects the migrator
+creates are owned by the owner role, so owner default privileges apply.
+Role creation is idempotent when the username already exists.
 
 The master username is derived from the `username` field of
 {@link AuroraDatabaseCreateMigratorProps.dbMasterUserCredentials} through a
@@ -489,7 +491,8 @@ CDK construct that provisions a PostgreSQL application user on an Aurora cluster
 On Create, the handler creates a `LOGIN` role from
 {@link AuroraDatabaseCreateUserProps.targetUserCredentials} when the role is
 missing, grants `CONNECT` on the database, `USAGE` on the schema, DML on
-existing tables, and default privileges for future tables owned by
+existing tables, `USAGE` and `SELECT` on existing sequences, and default
+privileges for future tables and sequences owned by
 {@link AuroraDatabaseCreateUserProps.ownerUsername}. Role creation is
 idempotent when the username already exists.
 
@@ -666,7 +669,7 @@ const auroraDatabaseCreateMigratorProps: AuroraDatabaseCreateMigratorProps = { .
 | <code><a href="#rds-aurora-bootstrapper.AuroraDatabaseCreateMigratorProps.property.dbMasterUserCredentials">dbMasterUserCredentials</a></code> | <code>aws-cdk-lib.aws_secretsmanager.Secret</code> | Secrets Manager secret holding the Aurora master user credentials. |
 | <code><a href="#rds-aurora-bootstrapper.AuroraDatabaseCreateMigratorProps.property.dbName">dbName</a></code> | <code>string</code> | Name of the PostgreSQL database targeted by the custom resource. |
 | <code><a href="#rds-aurora-bootstrapper.AuroraDatabaseCreateMigratorProps.property.migratorUserCredentials">migratorUserCredentials</a></code> | <code>aws-cdk-lib.aws_secretsmanager.Secret</code> | Secrets Manager secret holding the migrator user credentials. |
-| <code><a href="#rds-aurora-bootstrapper.AuroraDatabaseCreateMigratorProps.property.ownerUsername">ownerUsername</a></code> | <code>string</code> | Username of the existing owner role granted to the migrator. |
+| <code><a href="#rds-aurora-bootstrapper.AuroraDatabaseCreateMigratorProps.property.ownerUsername">ownerUsername</a></code> | <code>string</code> | Username of the existing owner role granted to the migrator and used as its session role. |
 | <code><a href="#rds-aurora-bootstrapper.AuroraDatabaseCreateMigratorProps.property.schemaName">schemaName</a></code> | <code>string</code> | Name of the PostgreSQL schema used as the migrator's `search_path`. |
 
 ---
@@ -731,7 +734,7 @@ public readonly ownerUsername: string;
 
 - *Type:* string
 
-Username of the existing owner role granted to the migrator.
+Username of the existing owner role granted to the migrator and used as its session role.
 
 Must match {@link SAFE_POSTGRESQL_IDENTIFIER_PATTERN}.
 

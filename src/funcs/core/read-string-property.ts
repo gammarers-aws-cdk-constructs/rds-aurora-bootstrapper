@@ -20,5 +20,7 @@ export const readStringProperty = (
     return value;
   }
 
-  throw new RdsAuroraBootstrapperValidateError(`${key} must be a string`);
+  throw new RdsAuroraBootstrapperValidateError(
+    `${key} is ${JSON.stringify(value) ?? 'undefined'}, expected a string`,
+  );
 };

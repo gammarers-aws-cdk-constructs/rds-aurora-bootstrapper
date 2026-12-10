@@ -10,12 +10,12 @@ describe('readStringProperty', () => {
   });
 
   test.each([
-    [{}, 'missing'],
-    [{ [RESOURCE_PROPERTY_DATABASE_NAME]: 1 }, 'not a string'],
-  ])('rejects a property that is %s', (properties) => {
+    [{}, 'missing', 'undefined'],
+    [{ [RESOURCE_PROPERTY_DATABASE_NAME]: 1 }, 'not a string', '1'],
+  ])('rejects a property that is %s', (properties, _label, shown) => {
     expect(() => readStringProperty(properties, RESOURCE_PROPERTY_DATABASE_NAME)).toThrow(RdsAuroraBootstrapperValidateError);
     expect(() => readStringProperty(properties, RESOURCE_PROPERTY_DATABASE_NAME)).toThrow(
-      `${RESOURCE_PROPERTY_DATABASE_NAME} must be a string`,
+      `${RESOURCE_PROPERTY_DATABASE_NAME} is ${shown}, expected a string`,
     );
   });
 });

@@ -1,9 +1,9 @@
-import { ExecuteStatementCommand, RDSDataClient } from '@aws-sdk/client-rds-data';
-import { CdkCustomResourceResponse } from 'aws-lambda';
+import { ExecuteStatementCommand, type RDSDataClient } from '@aws-sdk/client-rds-data';
+import type { CdkCustomResourceResponse } from 'aws-lambda';
 import { quotePostgresqlIdentifier } from './quote-identifier';
 import { runInTransaction } from './rds-data-transaction';
-import { RdsDataTarget } from './read-rds-data-target';
-import { readStringProperty, ResourceProperties } from './read-string-property';
+import type { RdsDataTarget } from './read-rds-data-target';
+import { readStringProperty, type ResourceProperties } from './read-string-property';
 import { RdsAuroraBootstrapperValidateError } from './validate-errors';
 import {
   PUBLIC_SCHEMA_DROP,
@@ -34,7 +34,7 @@ export const createSchema = async (
 
   if (publicSchema !== PUBLIC_SCHEMA_KEEP && publicSchema !== PUBLIC_SCHEMA_DROP) {
     throw new RdsAuroraBootstrapperValidateError(
-      `${RESOURCE_PROPERTY_PUBLIC_SCHEMA} must be ${PUBLIC_SCHEMA_KEEP} or ${PUBLIC_SCHEMA_DROP}`,
+      `${RESOURCE_PROPERTY_PUBLIC_SCHEMA} is ${JSON.stringify(publicSchema)}, expected ${PUBLIC_SCHEMA_KEEP} or ${PUBLIC_SCHEMA_DROP}`,
     );
   }
 
