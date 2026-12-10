@@ -22,7 +22,7 @@ AWS CDK constructs for bootstrapping Aurora PostgreSQL databases via the RDS Dat
 
 ## How it works
 
-Add the constructs to a stack in order: owner role, schema, migrator user, then application user. On deploy, the constructs share one Lambda function that calls the Aurora RDS Data API with the master credentials.
+Add the constructs to a stack in order: owner role, schema, migrator user, then application user. On deploy, the constructs share one Lambda function that calls the Aurora RDS Data API with the master credentials. The shared Lambda timeout is 1 minute, and each custom resource stops at a ServiceTimeout of 60 seconds. Neither value is configurable via props today.
 
 The owner construct creates a `NOLOGIN NOINHERIT` role and grants it to the master user. The schema construct creates the schema, assigns that owner, and either leaves or drops the `public` schema. The migrator construct creates a `LOGIN` role that belongs to the owner, signs in as that owner, and uses the schema as `search_path`. The application user construct creates a `LOGIN` role with connect, schema usage, table DML, and sequence `USAGE` and `SELECT` privileges. When a role already exists, creation is skipped. Updating or deleting the custom resource does not drop the role or schema.
 
@@ -48,10 +48,12 @@ pnpm add rds-aurora-bootstrapper
 
 ## Usage
 
-Provision resources in order: owner role → schema → migrator user → application user.
+### Minimal deployable app
+
+Paste this entry into a CDK app to deploy the four bootstrap constructs in order: owner role, schema, migrator user, then application user.
 
 ```typescript
-import { Stack } from 'aws-cdk-lib';
+import { App, Stack, type StackProps } from 'aws-cdk-lib';
 import { Vpc } from 'aws-cdk-lib/aws-ec2';
 import {
   AuroraPostgresEngineVersion,
@@ -70,8 +72,8 @@ import {
 } from 'rds-aurora-bootstrapper';
 
 export class MyStack extends Stack {
-  constructor(scope: Construct, id: string) {
-    super(scope, id);
+  constructor(scope: Construct, id: string, props?: StackProps) {
+    super(scope, id, props);
 
     const vpc = new Vpc(this, 'Vpc', { maxAzs: 2 });
     const cluster = new DatabaseCluster(this, 'Cluster', {
@@ -80,6 +82,7 @@ export class MyStack extends Stack {
       }),
       vpc,
       writer: ClusterInstance.provisioned('writer'),
+      enableDataApi: true,
     });
     const masterUserSecret = new Secret(this, 'MasterUserSecret');
     const migratorUserSecret = new Secret(this, 'MigratorUserSecret', {
@@ -135,7 +138,24 @@ export class MyStack extends Stack {
     createUser.node.addDependency(createSchema);
   }
 }
+
+const app = new App();
+
+new MyStack(app, 'MyStack', {
+  env: {
+    account: process.env.CDK_DEFAULT_ACCOUNT,
+    region: process.env.CDK_DEFAULT_REGION,
+  },
+});
+
+app.synth();
 ```
+
+Deploy checklist:
+
+1. Install this package and peers (`aws-cdk-lib`, `constructs`) in your CDK app.
+2. Enable the RDS Data API on the Aurora PostgreSQL cluster. Master, migrator, and application user secrets must contain `username` and `password`.
+3. From the CDK app: `npx cdk deploy MyStack`
 
 Set `publicSchema` to `PublicSchema.KEEP` to leave the `public` schema in place.
 
