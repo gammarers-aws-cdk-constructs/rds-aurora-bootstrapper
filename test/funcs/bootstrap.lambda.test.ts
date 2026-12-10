@@ -1,5 +1,5 @@
 import { NodeHttpHandler } from '@smithy/node-http-handler';
-import { CdkCustomResourceEvent, Context } from 'aws-lambda';
+import type { CdkCustomResourceEvent, Context } from 'aws-lambda';
 import { handler, rdsDataClient, secretsClient } from '../../src/funcs/bootstrap.lambda';
 import { createMigrator } from '../../src/funcs/core/create-migrator';
 import { createOwner } from '../../src/funcs/core/create-owner';

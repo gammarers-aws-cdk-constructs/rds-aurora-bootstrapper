@@ -5,7 +5,7 @@ import {
 } from '@aws-sdk/client-rds-data';
 import { asRdsDataClient } from './sdk-client-double';
 import { createOwner } from '../../../src/funcs/core/create-owner';
-import { RdsDataTarget } from '../../../src/funcs/core/read-rds-data-target';
+import type { RdsDataTarget } from '../../../src/funcs/core/read-rds-data-target';
 import { RESOURCE_PROPERTY_MASTER_USERNAME, RESOURCE_PROPERTY_OWNER_USERNAME } from '../../../src/settings/consts';
 
 const target: RdsDataTarget = {

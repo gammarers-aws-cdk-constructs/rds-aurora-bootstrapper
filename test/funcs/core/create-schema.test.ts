@@ -1,6 +1,6 @@
 import { asRdsDataClient } from './sdk-client-double';
 import { createSchema } from '../../../src/funcs/core/create-schema';
-import { RdsDataTarget } from '../../../src/funcs/core/read-rds-data-target';
+import type { RdsDataTarget } from '../../../src/funcs/core/read-rds-data-target';
 import { RdsAuroraBootstrapperValidateError } from '../../../src/funcs/core/validate-errors';
 import {
   PUBLIC_SCHEMA_DROP,

@@ -1,4 +1,4 @@
-import { readStringProperty, ResourceProperties } from './read-string-property';
+import { readStringProperty, type ResourceProperties } from './read-string-property';
 import {
   RESOURCE_PROPERTY_CLUSTER_ARN,
   RESOURCE_PROPERTY_DATABASE_NAME,

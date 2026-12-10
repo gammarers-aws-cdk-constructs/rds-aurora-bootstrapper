@@ -1,5 +1,5 @@
-import { ExecuteStatementCommand, RDSDataClient } from '@aws-sdk/client-rds-data';
-import { RdsDataTarget } from './read-rds-data-target';
+import { ExecuteStatementCommand, type RDSDataClient } from '@aws-sdk/client-rds-data';
+import type { RdsDataTarget } from './read-rds-data-target';
 
 /**
  * Returns whether a PostgreSQL role already exists.

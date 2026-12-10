@@ -1,7 +1,7 @@
 import { RDSDataClient } from '@aws-sdk/client-rds-data';
 import { SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
 import { NodeHttpHandler } from '@smithy/node-http-handler';
-import {
+import type {
   CdkCustomResourceEvent,
   CdkCustomResourceHandler,
   CdkCustomResourceResponse,

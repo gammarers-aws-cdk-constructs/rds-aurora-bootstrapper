@@ -1,7 +1,7 @@
 import { asRdsDataClient, asSecretsManagerClient } from './sdk-client-double';
 import { createMigrator } from '../../../src/funcs/core/create-migrator';
 import { createUser } from '../../../src/funcs/core/create-user';
-import { RdsDataTarget } from '../../../src/funcs/core/read-rds-data-target';
+import type { RdsDataTarget } from '../../../src/funcs/core/read-rds-data-target';
 import {
   RESOURCE_PROPERTY_MASTER_USERNAME,
   RESOURCE_PROPERTY_MIGRATOR_USER_SECRET_ARN,

@@ -1,10 +1,10 @@
 import {
   BeginTransactionCommand,
   CommitTransactionCommand,
-  RDSDataClient,
+  type RDSDataClient,
   RollbackTransactionCommand,
 } from '@aws-sdk/client-rds-data';
-import { RdsDataTarget } from './read-rds-data-target';
+import type { RdsDataTarget } from './read-rds-data-target';
 
 /**
  * Runs statements inside one RDS Data API transaction.

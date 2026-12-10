@@ -1,10 +1,10 @@
-import { ExecuteStatementCommand, RDSDataClient } from '@aws-sdk/client-rds-data';
-import { CdkCustomResourceResponse } from 'aws-lambda';
+import { ExecuteStatementCommand, type RDSDataClient } from '@aws-sdk/client-rds-data';
+import type { CdkCustomResourceResponse } from 'aws-lambda';
 import { assertSafePostgresqlIdentifier } from './assert-identifier';
 import { quotePostgresqlIdentifier } from './quote-identifier';
 import { runInTransaction } from './rds-data-transaction';
-import { RdsDataTarget } from './read-rds-data-target';
-import { readStringProperty, ResourceProperties } from './read-string-property';
+import type { RdsDataTarget } from './read-rds-data-target';
+import { readStringProperty, type ResourceProperties } from './read-string-property';
 import { roleExists } from './role-exists';
 import { RESOURCE_PROPERTY_MASTER_USERNAME, RESOURCE_PROPERTY_OWNER_USERNAME } from '../../settings/consts';
 
