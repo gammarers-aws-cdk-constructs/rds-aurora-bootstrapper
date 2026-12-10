@@ -194,7 +194,7 @@ exports[`AuroraDatabaseCreateOwner matches snapshot 1`] = `
         },
         "Operation": "CREATE_OWNER",
         "OwnerUsername": "app_owner",
-        "ServiceTimeout": "10",
+        "ServiceTimeout": "60",
         "ServiceToken": {
           "Fn::GetAtt": [
             "CreateOwnerCreateOwnerProviderframeworkonEventA3A8AB6D",

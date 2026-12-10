@@ -196,7 +196,7 @@ exports[`AuroraDatabaseCreateSchema matches snapshot 1`] = `
         "OwnerUsername": "app_owner",
         "PublicSchema": "DROP",
         "SchemaName": "app_schema",
-        "ServiceTimeout": "10",
+        "ServiceTimeout": "60",
         "ServiceToken": {
           "Fn::GetAtt": [
             "CreateSchemaCreateSchemaProviderframeworkonEventC776930C",

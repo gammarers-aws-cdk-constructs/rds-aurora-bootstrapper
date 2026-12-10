@@ -198,7 +198,7 @@ exports[`AuroraDatabaseCreateMigrator matches snapshot 1`] = `
         "Operation": "CREATE_MIGRATOR",
         "OwnerUsername": "app_owner",
         "SchemaName": "app_schema",
-        "ServiceTimeout": "10",
+        "ServiceTimeout": "60",
         "ServiceToken": {
           "Fn::GetAtt": [
             "CreateMigratorCreateMigratorProviderframeworkonEvent72F587FD",

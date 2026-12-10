@@ -110,7 +110,8 @@ export class AuroraDatabaseCreateOwner extends Construct {
 
     const createOwner = new CustomResource(this, 'CreateOwnerCustomResource', {
       serviceToken: createOwnerProvider.serviceToken,
-      serviceTimeout: Duration.seconds(10),
+      // CloudFormation stops the operation at this limit. Keep it equal to the handler timeout.
+      serviceTimeout: Duration.minutes(1),
       properties: {
         [RESOURCE_PROPERTY_MASTER_USER_SECRET_ARN]: dbMasterUserCredentials.secretArn,
         [RESOURCE_PROPERTY_MASTER_USERNAME]: dbMasterUserCredentials.secretValueFromJson('username').unsafeUnwrap(),

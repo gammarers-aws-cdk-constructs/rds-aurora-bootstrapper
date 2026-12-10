@@ -195,7 +195,7 @@ exports[`AuroraDatabaseCreateUser matches snapshot 1`] = `
         "Operation": "CREATE_USER",
         "OwnerUsername": "app_owner",
         "SchemaName": "app_schema",
-        "ServiceTimeout": "10",
+        "ServiceTimeout": "60",
         "ServiceToken": {
           "Fn::GetAtt": [
             "CreateUserCreateUserProviderframeworkonEvent3F1D4BF6",
